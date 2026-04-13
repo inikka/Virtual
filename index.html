@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>VM Simulator | Virtual Machine Execution Lab</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, 'Roboto', monospace;
+        }
+
+        :root {
+            --bg-page: #f4f7fc;
+            --card-bg: #ffffff;
+            --text-primary: #1e293b;
+            --text-secondary: #475569;
+            --border-light: #e2e8f0;
+            --accent: #3b82f6;
+            --accent-hover: #2563eb;
+            --danger: #ef4444;
+            --danger-hover: #dc2626;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --register-bg: #f8fafc;
+            --code-bg: #f1f5f9;
+            --shadow-sm: 0 1px 3px rgba(0,0,0,0.05);
+            --shadow-md: 0 4px 6px -1px rgba(0,0,0,0.1);
+            --transition: all 0.2s ease;
+        }
+
+        body.dark {
+            --bg-page: #0f172a;
+            --card-bg: #1e293b;
+            --text-primary: #f1f5f9;
+            --text-secondary: #cbd5e1;
+            --border-light: #334155;
+            --register-bg: #0f172a;
+            --code-bg: #0f172a;
+            --shadow-sm: 0 1px 3px rgba(0,0,0,0.3);
+            --shadow-md: 0 4px 6px -1px rgba(0,0,0,0.4);
+        }
+
+        body {
+            background: var(--bg-page);
+            color: var(--text-primary);
+            transition: var(--transition);
+            padding: 1.5rem;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        /* Header & Theme Toggle */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            margin-bottom: 2rem;
+            gap: 1rem;
+        }
+        .title-section h1 {
+            font-size: 2rem;
+            background: linear-gradient(135deg, var(--accent), #8b5cf6);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+        }
+        .title-section p {
+            color: var(--text-secondary);
+            margin-top: 0.3rem;
+            font-size: 0.9rem;
+        }
+        .theme-toggle {
+            background: var(--card-bg);
+            border: 1px solid var(--border-light);
+            border-radius: 2rem;
+            padding: 0.5rem 1rem;
+            cursor: pointer;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            transition: var(--transition);
+        }
+
+        /* Cards Grid */
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+        .card {
+            background: var(--card-bg);
+            border-radius: 1.5rem;
+            padding: 1.25rem;
+            box-shadow: var(--shadow-sm);
+            border: 1px solid var(--border-light);
+            transition: var(--transition);
+        }
+        .card h3 {
+            font-size: 1.2rem;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            border-left: 3px solid var(--accent);
+            padding-left: 0.75rem;
+        }
+
+        /* Instruction Area */
+        textarea {
+            width: 100%;
+            background: var(--code-bg);
+            border: 1px solid var(--border-light);
+            border-radius: 1rem;
+            padding: 0.8rem;
+            font-family: 'Fira Code', monospace;
+            font-size: 0.85rem;
+            color: var(--text-primary);
+            resize: vertical;
+        }
+        .button-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+            margin-top: 1rem;
+        }
+        button {
+            background: var(--accent);
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 2rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: var(--transition);
+            color: white;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+        button.secondary {
+            background: var(--text-secondary);
+        }
+        button.danger {
+            background: var(--danger);
+        }
+        button.danger:hover { background: var(--danger-hover); }
+        button:hover {
+            transform: translateY(-2px);
+            filter: brightness(1.05);
+        }
+        select, .speed-slider {
+            background: var(--card-bg);
+            border: 1px solid var(--border-light);
+            border-radius: 2rem;
+            padding: 0.4rem 0.8rem;
+            color: var(--text-primary);
+        }
+
+        /* Registers + Memory */
+        .registers-panel {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.8rem;
+            margin-bottom: 1.2rem;
+        }
+        .register-card {
+            background: var(--register-bg);
+            border-radius: 1rem;
+            padding: 0.6rem 1rem;
+            flex: 1;
+            min-width: 80px;
+            text-align: center;
+            border: 1px solid var(--border-light);
+        }
+        .register-card strong {
+            display: block;
+            font-size: 0.7rem;
+            color: var(--text-secondary);
+        }
+        .register-card span {
+            font-size: 1.2rem;
+            font-weight: 700;
+            font-family: monospace;
+        }
+        .memory-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(70px, 1fr));
+            gap: 0.5rem;
+            max-height: 220px;
+            overflow-y: auto;
+            padding-right: 0.3rem;
+        }
+        .memory-cell {
+            background: var(--code-bg);
+            border-radius: 0.6rem;
+            padding: 0.4rem;
+            text-align: center;
+            font-size: 0.7rem;
+            font-family: monospace;
+            border: 1px solid var(--border-light);
+        }
+        .memory-cell.addr {
+            font-size: 0.6rem;
+            color: var(--text-secondary);
+        }
+
+        /* Execution Panel */
+        .execution-panel {
+            background: var(--card-bg);
+            border-radius: 1.5rem;
+            padding: 1.25rem;
+            margin-top: 1rem;
+            border: 1px solid var(--border-light);
+        }
+        .instruction-list {
+            background: var(--code-bg);
+            border-radius: 1rem;
+            padding: 0.8rem;
+            max-height: 200px;
+            overflow-y: auto;
+            font-family: monospace;
+        }
+        .instruction-item {
+            padding: 0.4rem;
+            border-left: 3px solid transparent;
+            transition: 0.1s;
+        }
+        .instruction-item.active {
+            background: rgba(59,130,246,0.2);
+            border-left-color: var(--accent);
+            font-weight: bold;
+        }
+        .output-area {
+            background: var(--code-bg);
+            border-radius: 1rem;
+            padding: 0.8rem;
+            margin-top: 1rem;
+            font-family: monospace;
+            font-size: 0.85rem;
+        }
+        .error-msg {
+            color: var(--danger);
+            margin-top: 0.5rem;
+            font-size: 0.8rem;
+        }
+        .speed-control {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-left: auto;
+        }
+
+        footer {
+            margin-top: 2rem;
+            text-align: center;
+            padding: 1rem;
+            border-top: 1px solid var(--border-light);
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+        @media (max-width: 760px) {
+            body { padding: 1rem; }
+            .grid { grid-template-columns: 1fr; }
+        }
+        .flex-between {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <div class="title-section">
+            <h1>🖥️ Virtual Machine Simulator</h1>
+            <p>A lightweight VM that executes LOAD, ADD, STORE, JMP, SUB, and more — understand how instructions interact with registers & memory.</p>
+        </div>
+        <button id="darkModeToggle" class="theme-toggle">🌙 Dark Mode</button>
+    </div>
+
+    <!-- Start Simulation Section (Homepage style) -->
+    <div class="card" id="startCard">
+        <div class="flex-between">
+            <h3>📘 Welcome to the VM Lab</h3>
+            <button id="startSimBtn" style="background: var(--success);">▶ Start Simulation</button>
+        </div>
+        <p style="margin-top: 0.5rem; color: var(--text-secondary);">A Virtual Machine (VM) emulates a computer system. Here you can write assembly-like instructions, step through execution, and watch registers/memory update in real-time.</p>
+    </div>
+
+    <div class="grid" id="mainGrid" style="display: none;">
+        <!-- Instruction Input Section -->
+        <div class="card">
+            <h3>📝 Instruction Editor</h3>
+            <textarea id="codeArea" rows="6" placeholder="LOAD R1, 5&#10;LOAD R2, 10&#10;ADD R1, R2&#10;STORE [0], R1&#10;LOAD R3, [0]&#10;PRINT 'Result: '&#10;HALT"></textarea>
+            <div class="button-group">
+                <select id="exampleSelect">
+                    <option value="">📋 Example Programs</option>
+                    <option value="add">🔢 Add Two Numbers</option>
+                    <option value="swap">🔄 Swap Values</option>
+                    <option value="loop">🔁 Simple Loop (JMP)</option>
+                </select>
+                <button id="runBtn">▶ Run Simulation</button>
+                <button id="resetVmBtn" class="danger">🔄 Reset VM</button>
+            </div>
+            <div id="errorMsg" class="error-msg"></div>
+        </div>
+
+        <!-- Memory + Registers -->
+        <div class="card">
+            <h3>💾 Registers & Memory</h3>
+            <div class="registers-panel" id="registersPanel">
+                <div class="register-card"><strong>R1</strong><span id="regR1">0</span></div>
+                <div class="register-card"><strong>R2</strong><span id="regR2">0</span></div>
+                <div class="register-card"><strong>R3</strong><span id="regR3">0</span></div>
+                <div class="register-card"><strong>ACC</strong><span id="regACC">0</span></div>
+                <div class="register-card"><strong>PC</strong><span id="regPC">0</span></div>
+            </div>
+            <h4 style="font-size: 0.85rem; margin: 0.8rem 0 0.4rem;">📦 Memory (0-15)</h4>
+            <div id="memoryGrid" class="memory-grid"></div>
+            <div style="margin-top: 0.8rem;"><small>📚 Stack pointer simulation: last 4 memory slots act as stack.</small></div>
+        </div>
+
+        <!-- Execution Panel + Controls -->
+        <div class="card">
+            <h3>⚙️ Execution Control</h3>
+            <div class="button-group">
+                <button id="stepBtn">⏭ Step Execution</button>
+                <button id="pauseBtn">⏸ Pause</button>
+                <button id="resetExecBtn">🔄 Reset</button>
+                <div class="speed-control">
+                    <span>⏩ Speed</span>
+                    <input type="range" id="speedSlider" min="0" max="500" value="200" step="10">
+                </div>
+            </div>
+            <div class="execution-panel">
+                <div class="flex-between"><h4>📜 Instruction Trace & Highlight</h4><span id="runStatus" style="font-size:0.7rem;">● Idle</span></div>
+                <div id="instructionList" class="instruction-list">No instructions loaded. Run or Step.</div>
+                <div class="output-area"><strong>📟 Output:</strong><br><span id="outputText">Ready.</span></div>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        🧠 Virtual Machine Simulator | Developed by VM Lab Project | 2026 | College of Computing & Innovation
+    </footer>
+</div>
+
+<script>
+    // ------------------- VM State -------------------
+    let memory = new Array(16).fill(0);       // 16 memory cells
+    let registers = { R1: 0, R2: 0, R3: 0, ACC: 0, PC: 0 };
+    let instructions = [];       // array of {op, args}
+    let originalCode = "";
+    let running = false;
+    let intervalId = null;
+    let currentStepIndex = 0;    // index in instructions array
+    let outputBuffer = [];
+
+    // speed (ms)
+    let executionSpeed = 200;
+
+    // DOM elements
+    const codeArea = document.getElementById('codeArea');
+    const runBtn = document.getElementById('runBtn');
+    const stepBtn = document.getElementById('stepBtn');
+    const resetVmBtn = document.getElementById('resetVmBtn');
+    const resetExecBtn = document.getElementById('resetExecBtn');
+    const pauseBtn = document.getElementById('pauseBtn');
+    const speedSlider = document.getElementById('speedSlider');
+    const instructionListDiv = document.getElementById('instructionList');
+    const outputSpan = document.getElementById('outputText');
+    const errorSpan = document.getElementById('errorMsg');
+    const mainGrid = document.getElementById('mainGrid');
+    const startSimBtn = document.getElementById('startSimBtn');
+    const darkToggle = document.getElementById('darkModeToggle');
+    const exampleSelect = document.getElementById('exampleSelect');
+    const runStatusSpan = document.getElementById('runStatus');
+
+    // Helper: update UI for registers & memory
+    function updateUI() {
+        document.getElementById('regR1').innerText = registers.R1;
+        document.getElementById('regR2').innerText = registers.R2;
+        document.getElementById('regR3').innerText = registers.R3;
+        document.getElementById('regACC').innerText = registers.ACC;
+        document.getElementById('regPC').innerText = registers.PC;
+
+        const memoryContainer = document.getElementById('memoryGrid');
+        memoryContainer.innerHTML = '';
+        for (let i = 0; i < memory.length; i++) {
+            const cell = document.createElement('div');
+            cell.className = 'memory-cell';
+            cell.innerHTML = `<div class="addr">[${i}]</div><div>${memory[i]}</div>`;
+            memoryContainer.appendChild(cell);
+        }
+    }
+
+    // show instructions list with highlight
+    function updateInstructionDisplay() {
+        if (!instructions.length) {
+            instructionListDiv.innerHTML = '<div class="instruction-item">No instructions. Write code and click Run or Step.</div>';
+            return;
+        }
+        let html = '';
+        instructions.forEach((instr, idx) => {
+            const activeClass = (idx === currentStepIndex && running === false && instructions.length > 0) ? 'active' : '';
+            const lineText = `${idx}: ${instr.op.toUpperCase()} ${instr.args.join(', ')}`;
+            html += `<div class="instruction-item ${activeClass}">${lineText}</div>`;
+        });
+        instructionListDiv.innerHTML = html;
+        if (currentStepIndex >= instructions.length && instructions.length > 0 && running === false) {
+            // highlight last?
+        }
+    }
+
+    // parser: simple assembly: LOAD R1,5 | ADD R1,R2 | STORE [0],R1 | PRINT 'text' | JMP label? simplified.
+    function parseInstructions(code) {
+        const lines = code.split(/\r?\n/);
+        const instrs = [];
+        for (let line of lines) {
+            line = line.trim();
+            if (line === '' || line.startsWith(';')) continue;
+            let upper = line.toUpperCase();
+            // extract op and args
+            let parts = line.split(/\s+/);
+            let op = parts[0].toUpperCase();
+            let argsRaw = line.substring(parts[0].length).trim();
+            let args = [];
+            if (argsRaw) {
+                // split by commas and trim
+                args = argsRaw.split(',').map(s => s.trim());
+            }
+            // validate supported ops
+            const supported = ['LOAD', 'ADD', 'SUB', 'STORE', 'PRINT', 'HALT', 'JMP', 'CMP', 'JEQ', 'JNE'];
+            if (!supported.includes(op)) {
+                throw new Error(`Unknown instruction: ${op} at line "${line}"`);
+            }
+            instrs.push({ op, args, rawLine: line });
+        }
+        return instrs;
+    }
+
+    // execute a single instruction (return error or success)
+    function executeOne() {
+        if (currentStepIndex >= instructions.length) {
+            if (running) stopExecution();
+            outputBuffer.push(">> HALT: Execution finished.");
+            updateOutput();
+            return false;
+        }
+        const instr = instructions[currentStepIndex];
+        try {
+            executeInstruction(instr);
+            registers.PC = currentStepIndex + 1;
+            currentStepIndex++;
+            updateUI();
+            updateInstructionDisplay();
+            if (currentStepIndex >= instructions.length) {
+                if (running) stopExecution();
+                outputBuffer.push(">> Program completed.");
+                updateOutput();
+                return false;
+            }
+            return true;
+        } catch (err) {
+            errorSpan.innerText = `Runtime Error at step ${currentStepIndex}: ${err.message}`;
+            if (running) stopExecution();
+            return false;
+        }
+    }
+
+    // instruction handlers
+    function executeInstruction(instr) {
+        const { op, args } = instr;
+        const getVal = (arg) => {
+            if (arg.startsWith('[') && arg.endsWith(']')) {
+                let addr = parseInt(arg.slice(1, -1));
+                if (isNaN(addr)) throw new Error(`Invalid memory address ${arg}`);
+                if (addr < 0 || addr >= memory.length) throw new Error(`Memory out of bounds: ${addr}`);
+                return memory[addr];
+            } else if (arg.toUpperCase().startsWith('R')) {
+                let reg = arg.toUpperCase();
+                if (registers[reg] === undefined) throw new Error(`Unknown register ${arg}`);
+                return registers[reg];
+            } else {
+                let num = parseInt(arg);
+                if (isNaN(num)) throw new Error(`Invalid number or operand ${arg}`);
+                return num;
+            }
+        };
+        const setDest = (dest, value) => {
+            if (dest.startsWith('[') && dest.endsWith(']')) {
+                let addr = parseInt(dest.slice(1, -1));
+                if (isNaN(addr)) throw new Error(`Invalid memory address ${dest}`);
+                if (addr < 0 || addr >= memory.length) throw new Error(`Memory out of bounds: ${addr}`);
+                memory[addr] = value;
+            } else if (dest.toUpperCase().startsWith('R')) {
+                let reg = dest.toUpperCase();
+                if (registers[reg] === undefined) throw new Error(`Unknown register ${dest}`);
+                registers[reg] = value;
+            } else {
+                throw new Error(`Destination must be register or memory: ${dest}`);
+            }
+        };
+        switch (op) {
+            case 'LOAD':
+                if (args.length < 2) throw new Error('LOAD requires dest, src');
+                let loadVal = getVal(args[1]);
+                setDest(args[0], loadVal);
+                break;
+            case 'ADD':
+                if (args.length < 2) throw new Error('ADD dest, src');
+                let a = getVal(args[0]);
+                let b = getVal(args[1]);
+                let res = a + b;
+                setDest(args[0], res);
+                registers.ACC = res;
+                break;
+            case 'SUB':
+                if (args.length < 2) throw new Error('SUB dest, src');
+                let subA = getVal(args[0]);
+                let subB = getVal
